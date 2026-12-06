@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagan ML — PORSENI 2026</title>
+<style>
+:root{--bg:#07111f;--panel:#101e30;--panel2:#152840;--line:#4b6682;--gold:#f6c65b;--text:#f3f7fb;--muted:#9db0c5;--win:#1e8b67;--red:#ed3d49}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#1d4260 0,#0b1b2d 44%,#050b14 100%);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+header{text-align:center;padding:28px 16px 18px}header .eyebrow{letter-spacing:.28em;color:var(--gold);font-size:12px;font-weight:800}h1{margin:8px 0 4px;font-size:clamp(27px,5vw,48px);font-weight:950;font-style:italic;letter-spacing:.02em}header p{margin:0;color:var(--muted);font-size:14px}
+.toolbar{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:0 14px 18px}
+button{border:1px solid #48617a;background:#14283d;color:var(--text);border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+button.primary{background:linear-gradient(135deg,#f7d67b,#c58a28);color:#172235;border:0}
+.note{text-align:center;color:#c3d0dd;font-size:12px;padding:0 14px 14px}
+.bracket-wrap{overflow-x:auto;padding:10px 16px 34px}
+.bracket{min-width:1120px;display:grid;grid-template-columns:1fr 1fr 1fr 220px 1fr 1fr 1fr;gap:12px;align-items:stretch;max-width:1800px;margin:auto}
+.half{display:contents}
+.round{display:flex;flex-direction:column;justify-content:space-around;gap:10px;min-width:0}
+.round h2{text-align:center;color:var(--gold);font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}
+.round-body{display:flex;flex:1;flex-direction:column;justify-content:space-around;gap:12px}
+.match{background:linear-gradient(145deg,#14283d,#0d1a2a);border:1px solid #304b66;border-radius:12px;padding:8px;box-shadow:0 8px 20px #0005;min-width:0}
+.match .tag{font-size:9px;color:var(--muted);letter-spacing:.1em;margin:0 0 6px;text-transform:uppercase}
+.team{display:flex;align-items:center;gap:5px;background:#0a1726;border:1px solid #273d53;border-radius:7px;padding:5px 6px;margin:4px 0;min-width:0}
+.team input.name{width:100%;min-width:0;background:transparent;border:0;color:var(--text);font-weight:700;font-size:12px;outline:none}
+.team input.score{width:34px;flex:0 0 34px;background:#1b3046;border:1px solid #36516c;border-radius:5px;color:white;text-align:center;padding:4px 0;font-weight:800}
+.team.winner{border-color:#238f6b;background:#10352f}.team.winner input.name{color:#a9f0d5}
+.team.bye{border-color:#b68b38;background:#332914}.team.bye input.name{color:#ffdf91}
+.team input:disabled{opacity:.5}
+.center{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;background:linear-gradient(180deg,#132c43aa,#0b1725aa);border:1px solid #48617a;border-radius:18px;min-height:500px}
+.cup{font-size:76px;filter:drop-shadow(0 10px 10px #0008);margin-bottom:8px}
+.center h2{font-size:27px;margin:0;color:var(--gold);font-style:italic}
+.center .final-match{width:100%;margin-top:20px}
+.center .champion{margin-top:18px;padding:10px;border:1px solid #8c6b2e;border-radius:10px;width:100%;color:#ffe39c;font-weight:900}
+.footer{text-align:center;color:#91a5ba;font-size:11px;padding:0 12px 28px}
+@media(max-width:700px){header{padding-top:22px}.bracket-wrap{padding-left:8px;padding-right:8px}.bracket{min-width:1320px;grid-template-columns:1fr 1fr 1fr 190px 1fr 1fr 1fr;gap:8px}.center{min-height:440px}.cup{font-size:60px}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">PORSENI 2026 • MOBILE LEGENDS</div><h1>JADWAL PERTANDINGAN</h1><p>Bagan sistem gugur • Perbarui nama dan skor untuk meloloskan pemenang</p></header>
+<div class="toolbar">
+<button class="primary" id="save">Simpan perubahan</button><button id="reset">Reset bagan</button><button id="export">Cetak / Simpan PDF</button>
+</div>
+<div class="note">Isi skor kedua tim. Tim dengan skor lebih tinggi otomatis maju. XII-5 mendapat BYE dan langsung lolos.</div>
+<div class="bracket-wrap"><main class="bracket" id="bracket"></main></div>
+<div class="footer">Panitia PORSENI 2026 • Data tersimpan di browser perangkat ini setelah menekan “Simpan perubahan”.</div>
+<script>
+const initial={
+ left:[
+  [['XI-9','XI-2'],['XI-7','XII-2'],['XII-4','XI-3'],['XII-1','XI-6'],['XII-3','X-10'],['X-8','X-1'],['XII-9','XII-6'],['XII-5','BYE']],
+ ],
+ right:[
+  [['XI-8','XII-8'],['X-2','X-11'],['X-9','XI-5'],['XI-1','XII-10'],['X-7','X-6'],['XI-4','XI-10'],['X-4','XII-7'],['X-5','X-3']]
+ ]
+};
+let state=structuredClone(initial);
+const labels=['Babak Kualifikasi','Perempat Final','Semifinal','Final Wilayah'];
+function getWinner(m){
+ if(m[1]==='BYE') return m[0];
+ if(m[0]==='BYE') return m[1];
+ if(m.s1==null||m.s2==null||m.s1===''||m.s2===''||Number(m.s1)===Number(m.s2))return '';
+ return Number(m.s1)>Number(m.s2)?m[0]:m[1];
+}
+function buildSide(key){
+ const saved=state[key]||[];
+ let first;
+ if(Array.isArray(saved[0]?.[0])) first=saved[0].map(x=>({0:x[0],1:x[1],s1:null,s2:null}));
+ else first=(saved[0]||[]).map(x=>({0:x[0],1:x[1],s1:x.s1??null,s2:x.s2??null}));
+ const rounds=[first];
+ for(let r=1;r<4;r++){
+  const prev=rounds[r-1], old=saved[r]||[], next=[];
+  for(let i=0;i<prev.length;i+=2){
+   const a=getWinner(prev[i])||'Menunggu pemenang';
+   const b=getWinner(prev[i+1])||'Menunggu pemenang';
+   const prior=old[i/2];
+   next.push({0:a,1:b,s1:prior&&prior[0]===a&&prior[1]===b?prior.s1??null:null,s2:prior&&prior[0]===a&&prior[1]===b?prior.s2??null:null});
+  }
+  rounds.push(next);
+ }
+ return rounds;
+}
+function refresh(){
+ const root=document.getElementById('bracket');root.innerHTML='';
+ const L=buildSide('left'),R=buildSide('right');
+ // Persist all generated rounds for re-render
+ state.left=L;state.right=R;
+ const makeRound=(side,idx,rounds,reverse=false)=>{
+  const col=document.createElement('section');col.className='round';col.style.gridColumn=side==='left'?String(idx+1):String(7-idx);
+  const h=document.createElement('h2');h.textContent=labels[idx];col.append(h);
+  const body=document.createElement('div');body.className='round-body';
+  rounds[idx].forEach((m,mi)=>{
+   const card=document.createElement('div');card.className='match';
+   const tag=document.createElement('div');tag.className='tag';tag.textContent=(side==='left'?'Kiri':'Kanan')+' • '+(mi+1);card.append(tag);
+   [0,1].forEach(t=>{
+    const row=document.createElement('div');row.className='team';
+    const win=getWinner(m);if(win&&win===m[t])row.classList.add('winner');
+    if(m[t]==='BYE')row.classList.add('bye');
+    const name=document.createElement('input');name.className='name';name.value=m[t];name.setAttribute('aria-label','Nama tim');
+    name.disabled=idx>0;
+    name.addEventListener('change',()=>{m[t]=name.value.trim()||'Belum diisi';refresh()});
+    const score=document.createElement('input');score.className='score';score.type='number';score.min='0';score.placeholder='–';score.value=m[t===0?'s1':'s2']??'';
+    score.disabled=m[t]==='BYE'||m[t].startsWith('Menunggu')||m[t]==='Belum diisi';
+    score.addEventListener('change',()=>{m[t===0?'s1':'s2']=score.value===''?null:Number(score.value);refresh()});
+    row.append(name,score);card.append(row);
+   });
+   body.append(card);
+  });
+  col.append(body);return col;
+ };
+ // Build columns in order: left early->late, center, right late->early
+ for(let i=0;i<3;i++)root.append(makeRound('left',i,L));
+ const center=document.createElement('section');center.className='center';center.style.gridColumn='4';
+ center.innerHTML='<div class="cup">🏆</div><h2>GRAND FINAL</h2><div style="color:#9db0c5;font-size:11px;margin-top:4px">PEMENANG KIRI VS PEMENANG KANAN</div>';
+ const final=document.createElement('div');final.className='final-match match';final.innerHTML='<div class="tag">Pertandingan puncak</div>';
+ const finalists=[getWinner(L[3][0])||'Pemenang kiri',getWinner(R[3][0])||'Pemenang kanan'];
+ finalists.forEach((n,i)=>{const row=document.createElement('div');row.className='team';const inp=document.createElement('input');inp.className='name';inp.value=n;inp.disabled=true;const sc=document.createElement('input');sc.className='score';sc.type='number';sc.min='0';sc.placeholder='–';sc.value=state.grand?.[i]??'';sc.addEventListener('change',()=>{state.grand=state.grand||[];state.grand[i]=sc.value===''?null:Number(sc.value);refresh()});row.append(inp,sc);final.append(row)});
+ center.append(final);
+ const champ=document.createElement('div');champ.className='champion';const a=state.grand?.[0],b=state.grand?.[1];champ.textContent=a!=null&&b!=null&&a!==b?'JUARA: '+(Number(a)>Number(b)?finalists[0]:finalists[1]):'JUARA PORSENI 2026';center.append(champ);root.append(center);
+ for(let i=2;i>=0;i--)root.append(makeRound('right',i,R));
+}
+document.getElementById('save').onclick=()=>{localStorage.setItem('ml_porseni_2026',JSON.stringify(state));alert('Bagan berhasil disimpan di browser ini.')};
+document.getElementById('reset').onclick=()=>{if(confirm('Reset semua nama dan skor ke bagan awal?')){state=structuredClone(initial);localStorage.removeItem('ml_porseni_2026');refresh()}};
+document.getElementById('export').onclick=()=>window.print();
+try{const saved=localStorage.getItem('ml_porseni_2026');if(saved)state=JSON.parse(saved)}catch(e){}
+refresh();
+</script>
+</body></html>
